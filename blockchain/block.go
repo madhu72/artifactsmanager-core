@@ -12,9 +12,15 @@ import (
 
 // CalculateHash generates the hash for a block
 func CalculateHash(block *models.Block) string {
+	timestamp := block.Timestamp.String()
+	if block.HashVersion == 2 {
+		// UTC and RFC3339Nano discard monotonic clock data and location names,
+		// neither of which survives JSON persistence.
+		timestamp = block.Timestamp.UTC().Format(time.RFC3339Nano)
+	}
 	record := fmt.Sprintf("%d%s%s%s%d%s%s%d%s%s%s%s",
 		block.Index,
-		block.Timestamp.String(),
+		timestamp,
 		block.PreviousHash,
 		block.ArtifactID,
 		block.Version,
@@ -26,6 +32,9 @@ func CalculateHash(block *models.Block) string {
 		block.Signature,
 		block.ApprovalHash,
 	)
+	if block.HashVersion == 2 {
+		record = "v2:" + record
+	}
 
 	// Add metadata to hash calculation
 	if block.Metadata != nil {
@@ -40,6 +49,7 @@ func CalculateHash(block *models.Block) string {
 // CreateGenesisBlock creates the first block in a blockchain for an artifact
 func CreateGenesisBlock(artifactID, creatorID, documentHash string, metadata map[string]interface{}) *models.Block {
 	block := &models.Block{
+		HashVersion:  2,
 		Index:        0,
 		Timestamp:    time.Now(),
 		PreviousHash: "0",
@@ -69,6 +79,7 @@ func CreateBlock(prevBlock *models.Block, action, actorID, documentHash, approva
 	}
 
 	block := &models.Block{
+		HashVersion:  2,
 		Index:        prevBlock.Index + 1,
 		Timestamp:    time.Now(),
 		PreviousHash: prevBlock.Hash,
@@ -107,6 +118,9 @@ func MineBlock(block *models.Block, difficulty int) {
 
 // ValidateBlock checks if a block is valid
 func ValidateBlock(block *models.Block, prevBlock *models.Block) *models.BlockValidationResult {
+	if block.HashVersion != 0 && block.HashVersion != 2 {
+		return &models.BlockValidationResult{Valid: false, Reason: "Unsupported block hash version"}
+	}
 	// Genesis block validation
 	if block.Index == 0 {
 		if block.PreviousHash != "0" {

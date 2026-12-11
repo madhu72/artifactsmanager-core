@@ -3,11 +3,12 @@ package models
 import "time"
 
 type Block struct {
-	Index        int64                  `json:"index"`         // Block number in chain
-	Timestamp    time.Time              `json:"timestamp"`     // Block creation time
-	PreviousHash string                 `json:"previous_hash"` // Hash of previous block
-	Hash         string                 `json:"hash"`          // Current block hash
-	Nonce        int64                  `json:"nonce"`         // Proof of work nonce
+	Index        int64     `json:"index"`                  // Block number in chain
+	Timestamp    time.Time `json:"timestamp"`              // Block creation time
+	PreviousHash string    `json:"previous_hash"`          // Hash of previous block
+	Hash         string    `json:"hash"`                   // Current block hash
+	HashVersion  int       `json:"hash_version,omitempty"` // 0: legacy; 2: canonical UTC timestamp
+	Nonce        int64     `json:"nonce"`                  // Proof of work nonce
 
 	// Document-specific data
 	ArtifactID   string `json:"artifact_id"`   // Unique artifact identifier
